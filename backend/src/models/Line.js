@@ -20,7 +20,6 @@ const lineSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-lineSchema.index({ factoryId: 1 });
 lineSchema.index({ factoryId: 1, lineCode: 1 }, { unique: true });
 
 module.exports = mongoose.models.Line || mongoose.model('Line', lineSchema);

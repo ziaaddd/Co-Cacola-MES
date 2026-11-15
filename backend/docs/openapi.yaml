@@ -1,0 +1,1354 @@
+openapi: 3.0.3
+info:
+  title: Coca-Cola MES API
+  version: 1.0.0
+  description: |
+    Manufacturing Execution System API. Protected endpoints require a JWT bearer
+    token. Factory and line endpoints enforce the caller's assigned-factory scope.
+servers:
+  - url: http://localhost:4000/api
+    description: Local development server (PORT=4000)
+tags:
+  - name: Auth
+  - name: Factories
+  - name: Lines
+  - name: Machines
+  - name: Users
+  - name: Reports
+  - name: Health
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and receive a JWT
+      description: Public endpoint. No bearer token is required.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@cocacola.com
+              password: Test@1234
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string, example: eyJhbGciOiJIUzI1NiJ9.example.signature }
+                      user:
+                        $ref: '#/components/schemas/LoginUser'
+              example:
+                success: true
+                data:
+                  token: eyJhbGciOiJIUzI1NiJ9.example.signature
+                  user:
+                    id: 6af11b676719f7d9464659d6
+                    name: Admin User
+                    email: admin@cocacola.com
+                    role: admin
+                    assignedFactory: null
+                    createdAt: '2026-11-10T12:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { success: false, message: Invalid email or password }
+        '429':
+          description: >-
+            Login allows 10 failed attempts per email per IP and 100 failed
+            attempts per IP per 15 minutes. Successful logins are not counted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { success: false, message: 'Too many login attempts, try again later' }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a user (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Line Supervisor
+              email: supervisor@example.com
+              password: Test@1234
+              role: line_supervisor
+              assignedFactory: 6af11b666719f7d94646596f
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6af3bbab8717e777a1844074
+                    name: Line Supervisor
+                    email: supervisor@example.com
+                    role: line_supervisor
+                    assignedFactory: { id: 6af11b666719f7d94646596f, name: Cairo Plant }
+                    createdAt: '2026-11-11T00:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Factory not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { success: false, message: Factory not found }
+        '409':
+          description: Email is already registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { success: false, message: Email is already registered }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the current user's profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6af11b676719f7d9464659d6
+                    name: Admin User
+                    email: admin@cocacola.com
+                    role: admin
+                    assignedFactory: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Auth]
+      summary: Update the current user's name
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+            example: { name: Plant Administrator }
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6af11b676719f7d9464659d6
+                    name: Plant Administrator
+                    email: admin@cocacola.com
+                    role: admin
+                    assignedFactory: null
+        '400':
+          $ref: '#/components/responses/ValidationBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/change-password:
+    patch:
+      tags: [Auth]
+      summary: Change the current user's password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, format: password }
+                newPassword: { type: string, format: password, minLength: 8 }
+            example:
+              currentPassword: Test@1234
+              newPassword: NewTest@1234
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { type: string, example: Password updated }
+              example: { success: true, message: Password updated }
+        '400':
+          $ref: '#/components/responses/ValidationBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /factories:
+    get:
+      tags: [Factories]
+      summary: List factory dashboard overview
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: Factory overview with aggregate metrics for the selected period
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/FactoryOverview' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  - id: 6af11b666719f7d94646596f
+                    name: Alexandria Plant
+                    code: ALX-01
+                    location: Alexandria, Egypt
+                    status: active
+                    totalCapacity: 18500
+                    activeLines: 4
+                    totalLines: 4
+                    activeLineRatio: 100
+                    metrics:
+                      recordCount: 592
+                      productionVolume: { bottles: 2004621, packs: 83232, pallets: 1084 }
+                      oee: { overall: 72.42, availability: 85.08, performance: 86.92, quality: 97.95 }
+                      speed: { actual: 4014.78, target: 4625, min: 2830, max: 5486 }
+                      cycleTime: { avg: 0.94, min: 0.35, max: 2.74 }
+                      lossTree: { breakdown: 1967.7, cleansing: 471.22, changeover: 852.39, idle: 700.57, minorStops: 1268.34, speedLoss: 3930.87, qualityLoss: 538.17 }
+                      usageKpi: { energyPerLiter: 0.1, energyPerBottle: 0.07, waterPerLiter: 1.99, waterPerBottle: 1.32 }
+                      power: { kWh: 121718.2, powerFactor: 0.92 }
+                      uptimeMinutes: { total: 30025.51, avg: 50.72, min: 1.11, max: 58.11 }
+                      uptimeSplit: { on: 74.47, off: 25.53 }
+                      mtbf: 94
+                    lastCompletedHour:
+                      timestamp: '2026-11-09T01:00:00.000Z'
+                      productionVolume: { bottles: 316, packs: 11, pallets: 0 }
+                      speed: 4011
+                      cycleTime: 0.93
+                meta:
+                  period: last_week
+                  start: '2026-11-02T00:00:00.000Z'
+                  end: '2026-11-09T00:00:00.000Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /factories/{id}:
+    get:
+      tags: [Factories]
+      summary: Get factory details and aggregate KPIs
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: Factory, its lines and selected-period metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/FactoryDetails' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  factory: { id: 6af11b666719f7d94646596f, name: Alexandria Plant, code: ALX-01, location: Alexandria, Egypt, status: active, totalCapacity: 18500 }
+                  lines:
+                    - { id: 6af11b666719f7d946465970, factoryId: 6af11b666719f7d94646596f, name: Line 1 - Glass Bottles, lineCode: L1, status: active, designedSpeed: 4000 }
+                  metrics:
+                    recordCount: 592
+                    productionVolume: { bottles: 2004621, packs: 83232, pallets: 1084 }
+                    oee: { overall: 72.42, availability: 85.08, performance: 86.92, quality: 97.95 }
+                    speed: { actual: 4014.78, target: 4625, min: 2830, max: 5486 }
+                    cycleTime: { avg: 0.94, min: 0.35, max: 2.74 }
+                    lossTree: { breakdown: 1967.7, cleansing: 471.22, changeover: 852.39, idle: 700.57, minorStops: 1268.34, speedLoss: 3930.87, qualityLoss: 538.17 }
+                    usageKpi: { energyPerLiter: 0.1, energyPerBottle: 0.07, waterPerLiter: 1.99, waterPerBottle: 1.32 }
+                    power: { kWh: 121718.2, powerFactor: 0.92 }
+                    uptimeMinutes: { total: 30025.51, avg: 50.72, min: 1.11, max: 58.11 }
+                    uptimeSplit: { on: 74.47, off: 25.53 }
+                    mtbf: 94
+                meta: { period: last_week, start: '2026-11-02T00:00:00.000Z', end: '2026-11-09T00:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /factories/{id}/lines:
+    get:
+      tags: [Factories]
+      summary: List a factory's lines for filters
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Factory lines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/LineFilterItem' }
+              example:
+                success: true
+                data:
+                  - { id: 6af11b666719f7d946465970, name: Line 1 - Glass Bottles, lineCode: L1, status: active }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /factories/{id}/timeline:
+    get:
+      tags: [Factories]
+      summary: Get merged status timelines for a factory's lines
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: One merged status timeline per line
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/LineTimeline' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  - lineId: 6af11b666719f7d946465970
+                    name: Line 1 - Glass Bottles
+                    lineCode: L1
+                    statusTimeline:
+                      - { status: running, startedAt: '2026-11-10T08:00:00.000Z', endedAt: '2026-11-10T08:48:00.000Z', reason: '' }
+                      - { status: stopped, startedAt: '2026-11-10T08:48:00.000Z', endedAt: '2026-11-10T09:00:00.000Z', reason: Bottle jam on conveyor }
+                meta: { period: today, start: '2026-11-10T00:00:00.000Z', end: '2026-11-10T09:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /lines/{id}:
+    get:
+      tags: [Lines]
+      summary: Get line, machines and aggregate KPIs
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: Line details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/LineDetails' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  line: { id: 6af11b666719f7d946465970, factoryId: 6af11b666719f7d94646596f, name: Line 1 - Glass Bottles, lineCode: L1, status: active, designedSpeed: 4000 }
+                  machines:
+                    - { name: ALX-01-L1 Filler, type: filler, status: running, mtbf: 143.5, uptime: 2.5 }
+                  metrics:
+                    recordCount: 168
+                    productionVolume: { bottles: 240000, packs: 10000, pallets: 166 }
+                    oee: { overall: 73.14, availability: 85.47, performance: 87.56, quality: 97.77 }
+                    speed: { actual: 3502.54, target: 4000, min: 3291, max: 3749 }
+                    cycleTime: { avg: 1.03, min: 0.55, max: 2.22 }
+                    lossTree: { breakdown: 210, cleansing: 50, changeover: 90, idle: 70, minorStops: 130, speedLoss: 400, qualityLoss: 55 }
+                    usageKpi: { energyPerLiter: 0.09, energyPerBottle: 0.04, waterPerLiter: 1.8, waterPerBottle: 0.9 }
+                    power: { kWh: 1200, powerFactor: 0.96 }
+                    uptimeMinutes: { total: 1230.73, avg: 51.28, min: 1.11, max: 58.11 }
+                    uptimeSplit: { on: 85.47, off: 14.53 }
+                    mtbf: 97.59
+                meta: { period: last_week, start: '2026-11-02T00:00:00.000Z', end: '2026-11-09T00:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /lines/{id}/metrics:
+    get:
+      tags: [Lines]
+      summary: Get line metrics time series
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+        - name: metric
+          in: query
+          schema: { type: string, enum: [oee, mtbf, uptime, speed, cycleTime], default: oee }
+          description: Metric to display as each point's value.
+      responses:
+        '200':
+          description: Hourly points for today/yesterday; daily points for last_week
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/MetricPoint' }
+                  meta:
+                    type: object
+                    properties:
+                      period: { type: string, example: last_week }
+                      metric: { type: string, example: oee }
+                      interval: { type: string, example: day }
+                      start: { type: string, format: date-time }
+                      end: { type: string, format: date-time }
+              example:
+                success: true
+                data:
+                  - timestamp: '2026-11-03T00:00:00.000Z'
+                    recordCount: 24
+                    oee: 73.14
+                    availability: 85.47
+                    performance: 87.56
+                    quality: 97.77
+                    mtbf: 97.59
+                    speed: { avg: 3502.54, min: 3291, max: 3749 }
+                    cycleTime: { avg: 1.03, min: 0.55, max: 2.22 }
+                    uptimeMinutes: 1230.73
+                    onPercent: 85.47
+                    value: 73.14
+                meta: { period: last_week, metric: oee, interval: day, start: '2026-11-02T00:00:00.000Z', end: '2026-11-09T00:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /lines/{id}/timeline:
+    get:
+      tags: [Lines]
+      summary: Get the line's merged status timeline
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: Sorted, adjacent same-status events are merged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      lineId: { type: string }
+                      statusTimeline:
+                        type: array
+                        items: { $ref: '#/components/schemas/StatusEvent' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  lineId: 6af11b666719f7d946465970
+                  statusTimeline:
+                    - { status: running, startedAt: '2026-11-10T08:00:00.000Z', endedAt: '2026-11-10T08:48:00.000Z', reason: '' }
+                meta: { period: today, start: '2026-11-10T00:00:00.000Z', end: '2026-11-10T09:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /lines/{id}/production-by-sku:
+    get:
+      tags: [Lines]
+      summary: Aggregate production volume by SKU
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+      responses:
+        '200':
+          description: Production totals grouped by SKU
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sku: { type: string, example: COKE-500ML-PET }
+                        productionVolume: { $ref: '#/components/schemas/ProductionVolume' }
+                  meta: { $ref: '#/components/schemas/PeriodMeta' }
+              example:
+                success: true
+                data:
+                  - sku: COKE-500ML-PET
+                    productionVolume: { bottles: 420000, packs: 17500, pallets: 291 }
+                meta: { period: last_week, start: '2026-11-02T00:00:00.000Z', end: '2026-11-09T00:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /lines/{id}/planning:
+    get:
+      tags: [Lines]
+      summary: Get planned and in-progress production for a line
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Plans sorted by start time with production progress
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlanningItem' }
+              example:
+                success: true
+                data:
+                  - id: 6af11b666719f7d946465a10
+                    lineId: 6af11b666719f7d946465970
+                    productSKU: COKE-500ML-PET
+                    targetQuantity: 50000
+                    producedQuantity: 12000
+                    startTime: '2026-11-10T08:00:00.000Z'
+                    endTime: '2026-11-10T20:00:00.000Z'
+                    status: in_progress
+                    progress: 24
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /machines:
+    get:
+      tags: [Machines]
+      summary: List machines
+      description: Non-admin users only see machines at their assigned factory.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: factoryId
+          in: query
+          schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+        - name: lineId
+          in: query
+          schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+        - name: status
+          in: query
+          schema: { type: string, enum: [running, faulty, idle] }
+        - name: type
+          in: query
+          schema: { type: string, enum: [blower, filler, capper, labeler, packer, conveyor] }
+        - $ref: '#/components/parameters/Page50'
+        - $ref: '#/components/parameters/Limit50'
+      responses:
+        '200':
+          description: Paginated machines and counts across the full filtered result set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/MachineItem' }
+                  meta:
+                    type: object
+                    properties:
+                      page: { type: integer, example: 1 }
+                      limit: { type: integer, example: 50 }
+                      total: { type: integer, example: 69 }
+                      statusCounts: { $ref: '#/components/schemas/MachineStatusCounts' }
+              example:
+                success: true
+                data:
+                  - id: 6af11b666719f7d9464659a5
+                    name: ALX-01-L1 Capper
+                    type: capper
+                    status: running
+                    mtbf: 143.5
+                    uptime: 2.5
+                    line: { id: 6af11b666719f7d946465970, name: Line 1 - Glass Bottles, lineCode: L1 }
+                    factory: { id: 6af11b666719f7d94646596f, name: Alexandria Plant, code: ALX-01 }
+                meta:
+                  page: 1
+                  limit: 50
+                  total: 69
+                  statusCounts: { running: 66, faulty: 1, idle: 2 }
+        '400': { $ref: '#/components/responses/ValidationBadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /machines/{id}:
+    get:
+      tags: [Machines]
+      summary: Get a machine
+      description: Non-admin users can only read machines at their assigned factory.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Machine with line and factory
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/MachineDetails' }
+              example:
+                success: true
+                data:
+                  id: 6af11b666719f7d9464659a5
+                  name: ALX-01-L1 Capper
+                  type: capper
+                  status: running
+                  mtbf: 143.5
+                  uptime: 2.5
+                  line: { id: 6af11b666719f7d946465970, name: Line 1 - Glass Bottles, lineCode: L1, status: active }
+                  factory: { id: 6af11b666719f7d94646596f, name: Alexandria Plant, code: ALX-01 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          schema: { type: string, enum: [admin, plant_manager, line_supervisor, maintenance_engineer] }
+        - name: factoryId
+          in: query
+          schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+        - name: search
+          in: query
+          description: Case-insensitive match against name or email.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page20'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200':
+          description: Paginated user list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/User' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+              example:
+                success: true
+                data:
+                  - id: 6af11b676719f7d9464659d6
+                    name: Plant Supervisor
+                    email: supervisor@cocacola.com
+                    role: line_supervisor
+                    assignedFactory: { id: 6af11b666719f7d94646596f, name: Cairo Plant }
+                    createdAt: '2026-11-10T12:00:00.000Z'
+                meta: { page: 1, limit: 20, total: 7 }
+        '400': { $ref: '#/components/responses/ValidationBadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get a user (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6af11b676719f7d9464659d6
+                    name: Plant Supervisor
+                    email: supervisor@cocacola.com
+                    role: line_supervisor
+                    assignedFactory: { id: 6af11b666719f7d94646596f, name: Cairo Plant }
+                    createdAt: '2026-11-10T12:00:00.000Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Users]
+      summary: Update a user (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                role: { type: string, enum: [admin, plant_manager, line_supervisor, maintenance_engineer] }
+                assignedFactory:
+                  type: string
+                  nullable: true
+                  pattern: '^[a-fA-F0-9]{24}$'
+            example: { role: maintenance_engineer }
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+              example:
+                success: true
+                data:
+                  user:
+                    id: 6af11b676719f7d9464659d6
+                    name: Plant Supervisor
+                    email: supervisor@cocacola.com
+                    role: maintenance_engineer
+                    assignedFactory: { id: 6af11b666719f7d94646596f, name: Cairo Plant }
+                    createdAt: '2026-11-10T12:00:00.000Z'
+        '400': { $ref: '#/components/responses/ValidationBadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Users]
+      summary: Delete a user (admin only)
+      description: Permanent deletion. Administrators cannot delete themselves or the last administrator.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, example: 6af3bbab8717e777a1844074 }
+              example: { success: true, data: { id: 6af3bbab8717e777a1844074 } }
+        '400':
+          description: Self deletion or deleting the last administrator is not allowed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { success: false, message: You cannot delete your own account }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reports:
+    get:
+      tags: [Reports]
+      summary: List reports
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: factoryId
+          in: query
+          schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+        - name: type
+          in: query
+          schema: { type: string, enum: [daily_summary, oee_analysis, downtime_report, sustainability] }
+        - $ref: '#/components/parameters/Page20'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200':
+          description: Reports newest first, with creator and factory names populated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Report' }
+                  meta: { $ref: '#/components/schemas/ReportPaginationMeta' }
+              example:
+                success: true
+                data:
+                  - id: 6af11b666719f7d946465a50
+                    title: Daily Summary - Cairo
+                    type: daily_summary
+                    factory: { id: 6af11b666719f7d94646596f, name: Cairo Plant }
+                    lineId: null
+                    generatedBy: { id: 6af11b676719f7d9464659d6, name: Admin User }
+                    fileUrl: https://reports.example.com/cairo-daily.pdf
+                    period: { start: '2026-11-10T00:00:00.000Z', end: '2026-11-11T00:00:00.000Z' }
+                    createdAt: '2026-11-11T00:00:00.000Z'
+                meta: { page: 1, limit: 20, total: 1, totalPages: 1 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API and database health
+      security: []
+      responses:
+        '200':
+          description: Database is connected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, example: ok }
+                      database: { type: string, example: connected }
+              example: { success: true, data: { status: ok, database: connected } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503':
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: false }
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, example: unavailable }
+                      database: { type: string, example: disconnected }
+              example: { success: false, data: { status: unavailable, database: disconnected } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+      example: 6af11b666719f7d94646596f
+    Period:
+      name: period
+      in: query
+      description: Reporting period, using server-local calendar boundaries.
+      schema: { type: string, enum: [today, yesterday, last_week], default: today }
+    Page50:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit50:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Page20:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit20:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    BadRequest:
+      description: Invalid request parameter or value
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example: { success: false, message: 'Invalid period. Expected one of: today, yesterday, last_week' }
+    ValidationBadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationErrorResponse' }
+          example:
+            success: false
+            message: Validation failed
+            errors:
+              - { field: email, message: Email must be valid }
+    Unauthorized:
+      description: Missing or invalid JWT
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example: { success: false, message: Authentication required }
+    Forbidden:
+      description: Insufficient role or access to the requested factory
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example: { success: false, message: Access to this factory is forbidden }
+    NotFound:
+      description: Requested resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example: { success: false, message: Resource not found }
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string, example: Resource not found }
+    ValidationErrorResponse:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string, example: Validation failed }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, example: name }
+              message: { type: string, example: Name must be between 2 and 120 characters }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: admin@cocacola.com }
+        password: { type: string, format: password, example: Test@1234 }
+    LoginUser:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, plant_manager, line_supervisor, maintenance_engineer] }
+        assignedFactory: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    RegisterRequest:
+      type: object
+      required: [name, email, password, role, assignedFactory]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 8 }
+        role: { type: string, enum: [admin, plant_manager, line_supervisor, maintenance_engineer] }
+        assignedFactory:
+          type: string
+          nullable: true
+          description: Required existing Factory ObjectId for non-admin; null for admin.
+    FactoryReference:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string }
+        name: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, plant_manager, line_supervisor, maintenance_engineer] }
+        assignedFactory: { $ref: '#/components/schemas/FactoryReference' }
+        createdAt: { type: string, format: date-time }
+    UserResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            user: { $ref: '#/components/schemas/User' }
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 7 }
+    ReportPaginationMeta:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            totalPages: { type: integer, example: 1 }
+    PeriodMeta:
+      type: object
+      properties:
+        period: { type: string, enum: [today, yesterday, last_week] }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    ProductionVolume:
+      type: object
+      properties:
+        bottles: { type: number, example: 420000 }
+        packs: { type: number, example: 17500 }
+        pallets: { type: number, example: 291 }
+    Oee:
+      type: object
+      properties:
+        overall: { type: number, example: 72.42 }
+        availability: { type: number, example: 85.08 }
+        performance: { type: number, example: 86.92 }
+        quality: { type: number, example: 97.95 }
+    CycleTime:
+      type: object
+      properties:
+        avg: { type: number, example: 0.94 }
+        min: { type: number, example: 0.35 }
+        max: { type: number, example: 2.74 }
+    Speed:
+      type: object
+      properties:
+        actual: { type: number, example: 4014.78 }
+        target: { type: number, example: 4625 }
+        min: { type: number, example: 2830 }
+        max: { type: number, example: 5486 }
+    LossTree:
+      type: object
+      properties:
+        breakdown: { type: number, example: 1967.7 }
+        cleansing: { type: number, example: 471.22 }
+        changeover: { type: number, example: 852.39 }
+        idle: { type: number, example: 700.57 }
+        minorStops: { type: number, example: 1268.34 }
+        speedLoss: { type: number, example: 3930.87 }
+        qualityLoss: { type: number, example: 538.17 }
+    UsageKpi:
+      type: object
+      properties:
+        energyPerLiter: { type: number, example: 0.1 }
+        energyPerBottle: { type: number, example: 0.07 }
+        waterPerLiter: { type: number, example: 1.99 }
+        waterPerBottle: { type: number, example: 1.32 }
+    Power:
+      type: object
+      properties:
+        kWh: { type: number, example: 121718.2 }
+        powerFactor: { type: number, example: 0.92 }
+    UptimeMinutes:
+      type: object
+      properties:
+        total: { type: number, example: 30025.51 }
+        avg: { type: number, example: 50.72 }
+        min: { type: number, example: 1.11 }
+        max: { type: number, example: 58.11 }
+    UptimeSplit:
+      type: object
+      properties:
+        on: { type: number, example: 74.47 }
+        off: { type: number, example: 25.53 }
+    MetricsSummary:
+      type: object
+      properties:
+        recordCount: { type: integer, example: 592 }
+        productionVolume: { $ref: '#/components/schemas/ProductionVolume' }
+        oee: { $ref: '#/components/schemas/Oee' }
+        speed: { $ref: '#/components/schemas/Speed' }
+        cycleTime: { $ref: '#/components/schemas/CycleTime' }
+        lossTree: { $ref: '#/components/schemas/LossTree' }
+        usageKpi: { $ref: '#/components/schemas/UsageKpi' }
+        power: { $ref: '#/components/schemas/Power' }
+        uptimeMinutes: { $ref: '#/components/schemas/UptimeMinutes' }
+        uptimeSplit: { $ref: '#/components/schemas/UptimeSplit' }
+        mtbf: { type: number, example: 94 }
+    Factory:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: string }
+        location: { type: string }
+        status: { type: string, enum: [active, maintenance, inactive] }
+        totalCapacity: { type: number }
+    FactoryOverview:
+      allOf:
+        - $ref: '#/components/schemas/Factory'
+        - type: object
+          properties:
+            activeLines: { type: integer, example: 4 }
+            totalLines: { type: integer, example: 4 }
+            activeLineRatio: { type: number, example: 100 }
+            metrics:
+              allOf:
+                - $ref: '#/components/schemas/MetricsSummary'
+                - type: object
+                  properties:
+                    speed:
+                      type: object
+                      properties:
+                        actual: { type: number }
+                        target: { type: number }
+                        min: { type: number }
+                        max: { type: number }
+            lastCompletedHour:
+              type: object
+              nullable: true
+              properties:
+                timestamp: { type: string, format: date-time }
+                productionVolume: { $ref: '#/components/schemas/ProductionVolume' }
+                speed: { type: number }
+                cycleTime: { type: number }
+    LineFilterItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        lineCode: { type: string }
+        status: { type: string, enum: [active, stopped, maintenance] }
+    Line:
+      allOf:
+        - $ref: '#/components/schemas/LineFilterItem'
+        - type: object
+          properties:
+            factoryId: { type: string }
+            designedSpeed: { type: number }
+    MachineItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [blower, filler, capper, labeler, packer, conveyor] }
+        status: { type: string, enum: [running, faulty, idle] }
+        mtbf: { type: number }
+        uptime: { type: number }
+        line:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            lineCode: { type: string }
+        factory:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            code: { type: string }
+    MachineDetails:
+      allOf:
+        - $ref: '#/components/schemas/MachineItem'
+        - type: object
+          properties:
+            line:
+              type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+                lineCode: { type: string }
+                status: { type: string, enum: [active, stopped, maintenance] }
+    MachineStatusCounts:
+      type: object
+      properties:
+        running: { type: integer, example: 66 }
+        faulty: { type: integer, example: 1 }
+        idle: { type: integer, example: 2 }
+    FactoryDetails:
+      type: object
+      properties:
+        factory: { $ref: '#/components/schemas/Factory' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/Line' }
+        metrics:
+          allOf:
+            - $ref: '#/components/schemas/MetricsSummary'
+            - type: object
+              nullable: true
+    LineDetails:
+      type: object
+      properties:
+        line: { $ref: '#/components/schemas/Line' }
+        machines:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type: { type: string }
+              status: { type: string }
+              mtbf: { type: number }
+              uptime: { type: number }
+        metrics:
+          allOf:
+            - $ref: '#/components/schemas/MetricsSummary'
+            - type: object
+              nullable: true
+    StatusEvent:
+      type: object
+      properties:
+        status: { type: string, enum: [running, stopped, maintenance, faulty, idle] }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+        reason: { type: string }
+    LineTimeline:
+      type: object
+      properties:
+        lineId: { type: string }
+        name: { type: string }
+        lineCode: { type: string }
+        statusTimeline:
+          type: array
+          items: { $ref: '#/components/schemas/StatusEvent' }
+    MetricPoint:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        recordCount: { type: integer }
+        oee: { type: number }
+        availability: { type: number }
+        performance: { type: number }
+        quality: { type: number }
+        mtbf: { type: number }
+        speed:
+          type: object
+          properties:
+            avg: { type: number }
+            min: { type: number }
+            max: { type: number }
+        cycleTime:
+          type: object
+          properties:
+            avg: { type: number }
+            min: { type: number }
+            max: { type: number }
+        uptimeMinutes: { type: number }
+        onPercent: { type: number }
+        value: { type: number }
+    PlanningItem:
+      type: object
+      properties:
+        id: { type: string }
+        lineId: { type: string }
+        productSKU: { type: string }
+        targetQuantity: { type: number }
+        producedQuantity: { type: number }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        status: { type: string, enum: [planned, in_progress] }
+        progress: { type: number, example: 24 }
+    Report:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        type: { type: string, enum: [daily_summary, oee_analysis, downtime_report, sustainability] }
+        factory:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+        lineId: { type: string, nullable: true }
+        generatedBy:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+        fileUrl: { type: string, nullable: true }
+        period:
+          type: object
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }

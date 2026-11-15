@@ -1,6 +1,8 @@
-const { validateEnv } = require('./config/env');
-const app = require('./app');
-const connectDb = require('./config/db');
+require("dotenv").config();
+
+const { validateEnv } = require("./config/env");
+const app = require("./app");
+const connectDb = require("./config/db");
 
 async function startServer() {
   const config = validateEnv();
@@ -14,19 +16,19 @@ async function startServer() {
     console.info(`${signal} received; closing HTTP server`);
     server.close(async (error) => {
       if (error) {
-        console.error('Failed to close HTTP server cleanly', error);
+        console.error("Failed to close HTTP server cleanly", error);
         process.exitCode = 1;
       }
-      const mongoose = require('mongoose');
+      const mongoose = require("mongoose");
       await mongoose.disconnect();
     });
   };
 
-  process.once('SIGINT', () => shutdown('SIGINT'));
-  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 startServer().catch((error) => {
-  console.error('Failed to start MES API', error);
+  console.error("Failed to start MES API", error);
   process.exitCode = 1;
 });

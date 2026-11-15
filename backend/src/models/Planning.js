@@ -38,7 +38,6 @@ const planningSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-planningSchema.index({ lineId: 1 });
 planningSchema.index({ lineId: 1, startTime: 1, endTime: 1 });
 
 module.exports = mongoose.models.Planning || mongoose.model('Planning', planningSchema);

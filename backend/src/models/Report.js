@@ -40,9 +40,9 @@ const reportSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-reportSchema.index({ factoryId: 1 });
 reportSchema.index({ lineId: 1 });
 reportSchema.index({ generatedBy: 1 });
 reportSchema.index({ 'period.start': 1, 'period.end': 1 });
+reportSchema.index({ factoryId: 1, createdAt: -1 });
 
 module.exports = mongoose.models.Report || mongoose.model('Report', reportSchema);

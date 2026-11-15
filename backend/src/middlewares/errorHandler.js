@@ -1,6 +1,3 @@
-/**
- * Express error handler. Keep internal details out of production responses.
- */
 function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
@@ -9,6 +6,8 @@ function errorHandler(error, req, res, next) {
       ? 400
       : error.code === 11000
         ? 409
+        : Number.isInteger(error.status) && error.status >= 400 && error.status < 600
+          ? error.status
         : Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode < 600
           ? error.statusCode
           : 500;
@@ -19,7 +18,7 @@ function errorHandler(error, req, res, next) {
       : error.message || 'Internal server error';
 
   if (status === 500) console.error(error);
-  res.status(status).json({ error: { message } });
+  return res.status(status).json({ success: false, message });
 }
 
 module.exports = errorHandler;
