@@ -9,6 +9,7 @@ import {
   Lock as LucideLock,
   LogOut as LucideLogOut,
   Mail as LucideMail,
+  Menu as LucideMenu,
   RotateCw as LucideRotateCw,
   Search as LucideSearch,
   X as LucideX,
@@ -49,6 +50,10 @@ export function RotateCw(props: LucideProps) {
 
 export function Mail(props: LucideProps) {
   return createElement(LucideMail, { strokeWidth: 2, ...props });
+}
+
+export function Menu(props: LucideProps) {
+  return createElement(LucideMenu, { strokeWidth: 2, ...props });
 }
 
 export function Lock(props: LucideProps) {

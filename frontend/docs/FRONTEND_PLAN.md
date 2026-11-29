@@ -205,6 +205,7 @@ Series buckets: hourly for `today` / `yesterday`, daily for `last_week` (`meta.i
 
 **Stack:** Next.js 16 (App Router, `cacheComponents` and `partialPrefetching` already enabled), React 19, TypeScript (strict, no `any`), Tailwind 4, axios, `@tanstack/react-query`, `recharts` (area/line charts), `lottie-react`, `lucide-react`, `react-hook-form` + `zod` (forms, added in the Login task).
 Rings, A/P/Q bars, Loss Tree, and the Time line are small custom SVG/CSS components (no library).
+Radix UI primitives are used for the drawer, dropdowns and tooltips.
 
 **Important Next.js notes (this version differs from older ones; read `node_modules/next/dist/docs/` before using any API):**
 - `middleware` is now `proxy`. We do not use it (client-side session).
