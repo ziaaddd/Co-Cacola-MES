@@ -18,8 +18,9 @@ export default function LoginHero({ className }: LoginHeroProps) {
         alt=""
         fill
         unoptimized
+        loading="eager"
         sizes="(max-width: 768px) 100vw, 70vw"
-        className="object-cover object-center"
+        className="object-contain object-center"
       />
     </div>
   );
