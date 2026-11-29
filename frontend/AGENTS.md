@@ -7,3 +7,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project rules
+
+- Read `docs/FRONTEND_PLAN.md` first.
+- Read the bundled Next.js documentation in `node_modules/next/dist/docs/` before using a Next.js API.
+- The API contract comes from `back-end/docs/openapi.yaml` and the backend services.
+- API ids are `id` strings; never use `_id` or `__v`.
+- Do not edit `back-end/`.
+- Do not invent API fields; verify response shapes against the backend code.
+- Run lint and build before finishing.
+- Report anything that was not done.

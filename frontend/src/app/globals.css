@@ -1,6 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: light;
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-brand-red: #f40009;
+  --color-page: #f4f7fe;
+  --color-surface: #ffffff;
+  --color-ink: #2c3e50;
+  --color-navy: #08415c;
+  --color-navy-deep: #003f5c;
+  --color-steel: #457b9d;
+  --color-teal: #2ec4b6;
+  --color-orange: #ff9f1c;
+  --color-pink: #ca4e82;
+  --color-cyan: #00d1de;
+  --color-flame: #ff5400;
+  --color-mist: #cdd5e1;
+  --color-fog: #b2bec3;
+  --color-muted: #707070;
+  --color-line: #efefef;
+  --color-navy-ink: #2e4a79;
+  --color-orange-soft: #ff9f1c33;
+  --color-pink-soft: #ca4e8233;
+  --color-teal-soft: #2ec4b633;
+  --color-flame-soft: #ff540033;
+  --color-on-red-strong: #ffffff99;
+  --color-on-red-soft: #ffffff66;
+  --color-shadow: #00000029;
+  --color-status-running: #2ec4b6;
+  --color-status-idle: #cdd5e1;
+  --color-status-stopped: #ff5400;
+  --color-status-faulty: #f40009;
+  --color-status-maintenance: #457b9d;
+  --font-sans: var(--font-poppins);
+  --shadow-card: 0 2px 8px var(--color-shadow);
+  --radius-card: 12px;
+  --radius-pill: 9999px;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans), sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
