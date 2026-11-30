@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import LoginHero from "@/components/auth/LoginHero";
 import { iconShowcase } from "@/components/icons";
 import BrandLogo from "./BrandLogo";
@@ -73,7 +74,15 @@ export default function UiPlayground() {
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">UI playground</h1>
         </div>
-        <BrandLogo variant="red" />
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/dev/widgets"
+            className="inline-flex min-h-10 items-center rounded-pill bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          >
+            Widget playground
+          </Link>
+          <BrandLogo variant="red" />
+        </div>
       </header>
 
       <Card title="XD icons">
