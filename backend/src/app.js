@@ -5,21 +5,30 @@ const morgan = require('morgan');
 const path = require('node:path');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
-const { corsOrigins } = require('./config/env');
+const { corsOrigins, validateTrustProxy } = require('./config/env');
 const errorHandler = require('./middlewares/errorHandler');
 const notFound = require('./middlewares/notFound');
 const apiRoutes = require('./routes');
 
 const app = express();
 const openApiSpec = YAML.load(path.join(__dirname, '..', 'docs', 'openapi.yaml'));
-if (process.env.NODE_ENV === 'production') {
+const trustProxy = validateTrustProxy();
+if (trustProxy > 0) {
   // Trust the hosting proxy so request IPs are taken from the forwarded client address.
-  app.set('trust proxy', 1);
+  // TRUST_PROXY must match the actual number of proxy hops in front of the API.
+  app.set('trust proxy', trustProxy);
 }
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(
   cors({
+    exposedHeaders: [
+      'Retry-After',
+      'RateLimit-Policy',
+      'RateLimit-Limit',
+      'RateLimit-Remaining',
+      'RateLimit-Reset'
+    ],
     origin(origin, callback) {
       if (!origin || corsOrigins.includes(origin)) return callback(null, true);
       const error = new Error('Origin is not allowed by CORS');

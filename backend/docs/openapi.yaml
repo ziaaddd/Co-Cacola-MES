@@ -70,10 +70,25 @@ paths:
           description: >-
             Login allows 10 failed attempts per email per IP and 100 failed
             attempts per IP per 15 minutes. Successful logins are not counted.
+            Wait for the number of seconds in `retryAfterSeconds` or the
+            `Retry-After` header before retrying.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema: { type: integer, minimum: 1 }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              example: { success: false, message: 'Too many login attempts, try again later' }
+              schema:
+                type: object
+                required: [success, message, retryAfterSeconds]
+                properties:
+                  success: { type: boolean, example: false }
+                  message: { type: string, example: 'Too many login attempts, try again later' }
+                  retryAfterSeconds: { type: integer, minimum: 1, example: 900 }
+              example:
+                success: false
+                message: 'Too many login attempts, try again later'
+                retryAfterSeconds: 900
   /auth/register:
     post:
       tags: [Auth]

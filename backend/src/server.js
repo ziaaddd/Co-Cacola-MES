@@ -1,11 +1,11 @@
 require("dotenv").config();
 
 const { validateEnv } = require("./config/env");
-const app = require("./app");
 const connectDb = require("./config/db");
 
 async function startServer() {
   const config = validateEnv();
+  const app = require("./app");
   await connectDb(config.mongoUri);
 
   const server = app.listen(config.port, () => {

@@ -25,11 +25,19 @@ function createLoginRateLimiter({ limit, windowMs, keyType, skipInTest = true })
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => skipInTest && process.env.NODE_ENV === 'test',
-    handler: (_req, res) =>
-      res.status(429).json({
+    handler: (req, res) => {
+      const resetTime = req.rateLimit?.resetTime;
+      const retryAfterSeconds =
+        resetTime instanceof Date && Number.isFinite(resetTime.getTime())
+          ? Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000))
+          : Math.max(1, Math.ceil(windowMs / 1000));
+
+      return res.status(429).json({
         success: false,
-        message: 'Too many login attempts, try again later'
-      })
+        message: 'Too many login attempts, try again later',
+        retryAfterSeconds
+      });
+    }
   });
 }
 

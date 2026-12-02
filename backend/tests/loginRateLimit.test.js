@@ -38,8 +38,11 @@ describe('login rate limiter', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.body).toEqual({
       success: false,
-      message: 'Too many login attempts, try again later'
+      message: 'Too many login attempts, try again later',
+      retryAfterSeconds: expect.any(Number)
     });
+    expect(blocked.body.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    expect(blocked.body.retryAfterSeconds).toBeLessThanOrEqual(60);
   });
 
   test('does not block a different email from the same IP', async () => {
@@ -130,6 +133,26 @@ describe('login rate limiter', () => {
       .post('/login')
       .send({ email: 'third@example.com', password: 'bad' });
     expect(blocked.status).toBe(429);
+  });
+
+  test('returns retryAfterSeconds for account and IP limits', async () => {
+    for (const keyType of ['account', 'ip']) {
+      const app = createApp(keyType);
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const response = await request(app)
+          .post('/login')
+          .send({ email: `retry-${keyType}@example.com`, password: 'bad' });
+        if (attempt < 2) {
+          expect(response.status).toBe(401);
+          continue;
+        }
+
+        expect(response.status).toBe(429);
+        expect(response.body.retryAfterSeconds).toEqual(expect.any(Number));
+        expect(response.body.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+        expect(response.body.retryAfterSeconds).toBeLessThanOrEqual(60);
+      }
+    }
   });
 
   test('skips the limiter in test mode by default', async () => {

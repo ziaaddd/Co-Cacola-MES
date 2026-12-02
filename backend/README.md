@@ -27,6 +27,27 @@ When the Next.js app calls the API from the browser, its origin must be listed
 in `CORS_ORIGIN`. Calls from Next.js Server Components or Route Handlers are
 server-to-server, so CORS does not apply.
 
+## Frontend integration notes
+
+Use `http://localhost:4000/api` as the base URL and send
+`Authorization: Bearer <token>` on protected requests. Token lifetime is
+configured by `JWT_EXPIRES_IN`.
+
+Errors use `{ success: false, message, errors? }`. A 401 means the user must log
+in again, including when their account was deleted or changed; a 403 means they
+cannot access that factory; a 429 means they should wait `retryAfterSeconds`.
+After a page refresh, use `GET /api/auth/me` to load the user and role.
+Identifiers are returned as string `id` values, and dashboard filters use
+`?period=today|yesterday|last_week`.
+
+Set `CORS_ORIGIN` to the exact frontend origin (`http://localhost:3000` for
+Next.js in development). For this project, calling the API directly from the
+browser is recommended because the API sees the real client IP and login rate
+limits apply per user. If Next.js server-side code calls the API instead, the
+API sees the Next.js server's IP: set `TRUST_PROXY` to the actual number of
+proxy hops and forward the real client IP in `X-Forwarded-For`. The per-IP limit
+(100 failed attempts per 15 minutes) is shared by users behind that IP.
+
 ## Login rate limit
 
 Login allows 10 failed attempts per email per IP per 15 minutes and 100 failed

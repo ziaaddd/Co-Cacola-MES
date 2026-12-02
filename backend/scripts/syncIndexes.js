@@ -42,9 +42,10 @@ async function syncIndexes() {
 
   for (const Model of models) {
     const diff = await Model.diffIndexes();
+    const action = applyChanges ? 'Will' : 'Would';
     console.info(`${Model.modelName}:`);
-    console.info(`  Would drop: ${JSON.stringify(diff.toDrop)}`);
-    console.info(`  Would create: ${JSON.stringify(diff.toCreate)}`);
+    console.info(`  ${action} drop: ${JSON.stringify(diff.toDrop)}`);
+    console.info(`  ${action} create: ${JSON.stringify(diff.toCreate)}`);
 
     if (applyChanges) {
       const indexesBeforeApply = await listIndexNames(Model);

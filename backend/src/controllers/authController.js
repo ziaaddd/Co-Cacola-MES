@@ -2,6 +2,8 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Factory = require('../models/Factory');
 const asyncHandler = require('../middlewares/asyncHandler');
+const { validateJwtExpiresIn } = require('../config/env');
+const jwtExpiresIn = validateJwtExpiresIn();
 
 const login = asyncHandler(async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
@@ -22,7 +24,7 @@ const login = asyncHandler(async (req, res) => {
     process.env.JWT_SECRET,
     {
       subject: String(user._id),
-      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+      expiresIn: jwtExpiresIn,
       algorithm: 'HS256'
     }
   );

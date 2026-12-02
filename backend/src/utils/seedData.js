@@ -1,6 +1,6 @@
 "use strict";
 require("dotenv").config();
-const configureDnsServers = require('../config/dns');
+const configureDnsServers = require("../config/dns");
 
 /**
  * Populates MongoDB (Atlas) with realistic sample data for the MES dashboard:
@@ -392,9 +392,6 @@ function buildUsers(factories) {
 function generateLossTree(lossMinutes, profile, isIncident, forcedCategory) {
   const empty = {
     breakdown: 0,
-    cleansing: 0,
-    changeover: 0,
-    idle: 0,
     minorStops: 0,
   };
   if (lossMinutes <= 0) return empty;
