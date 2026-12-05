@@ -55,7 +55,7 @@ export default function PerformanceCard({
             <PerformanceIcon size={20} aria-hidden="true" />
           )
         }
-        className={compact ? "min-h-32" : "min-h-52"}
+        className={compact ? "min-h-40" : "min-h-52"}
       >
         <div className="flex min-w-0 items-center gap-4" aria-hidden="true">
           <div
@@ -83,7 +83,7 @@ export default function PerformanceCard({
       icon={
         compact ? undefined : <PerformanceIcon size={20} aria-hidden="true" />
       }
-      className={compact ? "min-h-32" : "min-h-52"}
+      className={compact ? "min-h-40" : "min-h-52"}
     >
       {content}
     </Card>

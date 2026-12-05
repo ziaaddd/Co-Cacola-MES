@@ -334,6 +334,69 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /factories/{id}/metrics:
+    get:
+      tags: [Factories]
+      summary: Get factory metrics time series
+      description: |
+        Aggregates all ProductionMetrics records from the factory's lines into
+        hourly points for today/yesterday and daily points for last_week.
+        Scalar metrics are averaged across records; speed uses speed.actual,
+        cycle time mirrors the line series, and uptimeMinutes is averaged across
+        distinct lines represented in each bucket.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Period'
+        - name: metric
+          in: query
+          description: Metric to display as each point's value.
+          schema:
+            type: string
+            enum: [oee, mtbf, uptime, speed, cycleTime]
+            default: oee
+      responses:
+        '200':
+          description: Factory-wide metrics series with the number of represented lines per bucket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/FactoryMetricPoint' }
+                  meta:
+                    type: object
+                    properties:
+                      period: { type: string, example: last_week }
+                      metric: { type: string, example: speed }
+                      interval: { type: string, example: day }
+                      start: { type: string, format: date-time }
+                      end: { type: string, format: date-time }
+              example:
+                success: true
+                data:
+                  - timestamp: '2026-11-03T00:00:00.000Z'
+                    recordCount: 96
+                    oee: 73.14
+                    availability: 85.47
+                    performance: 87.56
+                    quality: 97.77
+                    mtbf: 97.59
+                    speed: { avg: 3502.54, min: 3291, max: 3749 }
+                    cycleTime: { avg: 1.03, min: 0.55, max: 2.22 }
+                    uptimeMinutes: 1230.73
+                    onPercent: 85.47
+                    value: 3502.54
+                    lineCount: 4
+                meta: { period: last_week, metric: speed, interval: day, start: '2026-11-02T00:00:00.000Z', end: '2026-11-09T00:00:00.000Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /factories/{id}/lines:
     get:
       tags: [Factories]
@@ -1331,6 +1394,12 @@ components:
         uptimeMinutes: { type: number }
         onPercent: { type: number }
         value: { type: number }
+    FactoryMetricPoint:
+      allOf:
+        - $ref: '#/components/schemas/MetricPoint'
+        - type: object
+          properties:
+            lineCount: { type: integer, minimum: 1, example: 4 }
     PlanningItem:
       type: object
       properties:

@@ -476,7 +476,8 @@ async function getLineDetails(lineId, period) {
   return result[0] || null;
 }
 
-async function getLineMetricsSeries(lineId, period, metric) {
+async function getMetricsSeries(match, period, metric) {
+  const isFactorySeries = Object.prototype.hasOwnProperty.call(match, 'factoryId');
   const unit = period.name === 'last_week' ? 'day' : 'hour';
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const bucketEnd = {
@@ -487,13 +488,17 @@ async function getLineMetricsSeries(lineId, period, metric) {
   const bucketMinutes = {
     $divide: [{ $subtract: [effectiveEnd, effectiveStart] }, 60_000]
   };
+  const uptimeMinutes = isFactorySeries
+    ? { $divide: ['$uptimeMinutes', { $size: '$lineIds' }] }
+    : '$uptimeMinutes';
 
   return ProductionMetrics.aggregate([
-    { $match: { lineId, timestamp: { $gte: period.start, $lt: period.end } } },
+    { $match: { ...match, timestamp: { $gte: period.start, $lt: period.end } } },
     {
       $group: {
         _id: { $dateTrunc: { date: '$timestamp', unit, timezone } },
         recordCount: { $sum: 1 },
+        lineIds: { $addToSet: '$lineId' },
         oee: { $avg: '$oee.overall' },
         availability: { $avg: '$oee.availability' },
         performance: { $avg: '$oee.performance' },
@@ -518,6 +523,7 @@ async function getLineMetricsSeries(lineId, period, metric) {
         performance: { $round: [{ $ifNull: ['$performance', 0] }, 2] },
         quality: { $round: [{ $ifNull: ['$quality', 0] }, 2] },
         mtbf: { $round: [{ $ifNull: ['$mtbf', 0] }, 2] },
+        lineCount: { $size: '$lineIds' },
         speed: {
           avg: { $round: [{ $ifNull: ['$speedAvg', 0] }, 2] },
           min: { $round: [{ $ifNull: ['$speedMin', 0] }, 2] },
@@ -528,13 +534,13 @@ async function getLineMetricsSeries(lineId, period, metric) {
           min: { $round: [{ $ifNull: ['$cycleMin', 0] }, 2] },
           max: { $round: [{ $ifNull: ['$cycleMax', 0] }, 2] }
         },
-        uptimeMinutes: { $round: ['$uptimeMinutes', 2] },
+        uptimeMinutes: { $round: [uptimeMinutes, 2] },
         onPercent: {
           $round: [
             {
               $cond: [
                 { $gt: [bucketMinutes, 0] },
-                { $multiply: [{ $divide: ['$uptimeMinutes', bucketMinutes] }, 100] },
+                { $multiply: [{ $divide: [uptimeMinutes, bucketMinutes] }, 100] },
                 0
               ]
             },
@@ -545,20 +551,32 @@ async function getLineMetricsSeries(lineId, period, metric) {
     },
     { $sort: { timestamp: 1 } }
   ]).then((points) =>
-    points.map((point) => ({
-      ...point,
-      value:
-        metric === 'oee'
-          ? point.oee
-          : metric === 'mtbf'
-            ? point.mtbf
-            : metric === 'uptime'
-              ? point.onPercent
-              : metric === 'speed'
-                ? point.speed.avg
-                : point.cycleTime.avg
-    }))
+    points.map((point) => {
+      const { lineCount, ...linePoint } = point;
+      const result = {
+        ...linePoint,
+        value:
+          metric === 'oee'
+            ? point.oee
+            : metric === 'mtbf'
+              ? point.mtbf
+              : metric === 'uptime'
+                ? point.onPercent
+                : metric === 'speed'
+                  ? point.speed.avg
+                  : point.cycleTime.avg
+      };
+      return isFactorySeries ? { ...result, lineCount } : result;
+    })
   );
+}
+
+async function getFactoryMetricsSeries(factoryId, period, metric) {
+  return getMetricsSeries({ factoryId }, period, metric);
+}
+
+async function getLineMetricsSeries(lineId, period, metric) {
+  return getMetricsSeries({ lineId }, period, metric);
 }
 
 async function getProductionBySku(lineId, period) {
@@ -590,6 +608,7 @@ module.exports = {
   getFactoryLines,
   getLineDetails,
   getLineTimeline,
+  getFactoryMetricsSeries,
   getLineMetricsSeries,
   getProductionBySku
 };

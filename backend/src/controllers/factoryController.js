@@ -32,6 +32,31 @@ const getFactoryDetails = asyncHandler(async (req, res) => {
   });
 });
 
+const getFactoryMetrics = asyncHandler(async (req, res) => {
+  const period = getPeriod(req.query.period);
+  const metric = req.query.metric || 'oee';
+  const supportedMetrics = ['oee', 'mtbf', 'uptime', 'speed', 'cycleTime'];
+  if (!supportedMetrics.includes(metric)) {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid metric. Expected one of: ${supportedMetrics.join(', ')}`
+    });
+  }
+
+  const data = await metricsService.getFactoryMetricsSeries(req.factoryId, period, metric);
+  return res.json({
+    success: true,
+    data,
+    meta: {
+      period: period.name,
+      metric,
+      interval: period.name === 'last_week' ? 'day' : 'hour',
+      start: period.start,
+      end: period.end
+    }
+  });
+});
+
 const getFactoryTimeline = asyncHandler(async (req, res) => {
   const period = getPeriod(req.query.period);
   const data = await metricsService.getFactoryTimeline(req.factoryId, period);
@@ -50,6 +75,7 @@ const getFactoryLines = asyncHandler(async (req, res) => {
 module.exports = {
   getFactoriesOverview,
   getFactoryDetails,
+  getFactoryMetrics,
   getFactoryTimeline,
   getFactoryLines
 };

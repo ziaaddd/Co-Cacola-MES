@@ -8,6 +8,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/layout/PageHeader";
 import useAuth from "@/hooks/useAuth";
 import usePeriod from "@/hooks/usePeriod";
+import FactoryGrid from "@/components/features/dashboard/FactoryGrid";
 import { getHomePath } from "@/utils/access";
 import { withPeriod } from "@/utils/period";
 
@@ -47,9 +48,7 @@ export default function DashboardPlaceholder() {
   return (
     <section>
       <PageHeader />
-      <div className="mx-auto max-w-7xl">
-        <p className="text-sm text-muted">Dashboard screen coming soon.</p>
-      </div>
+      <FactoryGrid period={period} />
     </section>
   );
 }
