@@ -10,17 +10,23 @@ import Card from "@/components/ui/Card";
 import { cn } from "@/utils/cn";
 import { formatNumber, formatPercent } from "@/utils/format";
 import {
+  ActivityChart,
   AreaMiniChart,
   KpiRing,
+  LineMachinesCard,
   LossTree,
   MetricBar,
   PerformanceCard,
+  PowerCard,
   ProductionCard,
+  SkuBreakdown,
   StatRow,
   TimelineBar,
   UsageCard,
 } from "@/components/widgets";
 import type { TimelineEvent, TimelineStatus } from "@/types/timeline";
+import type { LineMachine } from "@/types/line";
+import type { ProductionBySku } from "@/types/production";
 import type { LossTreeValues } from "@/components/widgets/LossTree";
 
 const rangeStart = Date.parse("2026-01-01T00:00:00.000Z");
@@ -123,6 +129,74 @@ const areaPoints = Array.from({ length: 14 }, (_, index) => ({
   value: 88 + Math.sin(index / 2) * 5 + (index % 3),
 }));
 
+const normalActivityPoints = Array.from({ length: 24 }, (_, index) => ({
+  timestamp: new Date(rangeStart + index * 60 * 60_000).toISOString(),
+  oee: 76 + Math.sin(index / 3) * 8,
+  mtbf: 18 + Math.cos(index / 4) * 5,
+  onPercent: 88 + Math.sin(index / 5) * 6,
+}));
+
+const extremeActivityPoints = Array.from({ length: 168 }, (_, index) => {
+  const value = index % 2 === 0 ? 0 : 100;
+  return {
+    timestamp: new Date(rangeStart + index * 60 * 60_000).toISOString(),
+    oee: value,
+    mtbf: value,
+    onPercent: value,
+  };
+});
+
+const oneActivityPoint = [extremeActivityPoints[0]];
+
+const oneMachine: LineMachine = {
+  name: "CAI-01-L1 Filler",
+  type: "filler",
+  status: "running",
+  mtbf: 143.5,
+  uptime: 2.5,
+};
+
+const eightMachines: LineMachine[] = [
+  oneMachine,
+  { name: "CAI-01-L1 Blower", type: "blower", status: "idle", mtbf: 92, uptime: 4.25 },
+  { name: "CAI-01-L1 Capper", type: "capper", status: "faulty", mtbf: 71.4, uptime: 0 },
+  { name: "CAI-01-L1 Labeler", type: "labeler", status: "running", mtbf: 115.3, uptime: 7.5 },
+  { name: "CAI-01-L1 Packer", type: "packer", status: "running", mtbf: 86.8, uptime: 5.2 },
+  { name: "CAI-01-L1 Conveyor A", type: "conveyor", status: "idle", mtbf: 33.1, uptime: 1.8 },
+  { name: "CAI-01-L1 Conveyor B", type: "conveyor", status: "running", mtbf: 0, uptime: 0 },
+  { name: "CAI-01-L1 Spare Filler", type: "filler", status: "faulty", mtbf: 100, uptime: 100 },
+];
+
+const normalSkus: ProductionBySku[] = [
+  {
+    sku: "COKE-500ML-PET",
+    productionVolume: { bottles: 240_000, packs: 10_000, pallets: 166 },
+  },
+  {
+    sku: "COKE-ZERO-330ML-CAN",
+    productionVolume: { bottles: 144_250, packs: 7_212, pallets: 301 },
+  },
+];
+
+const oneSku: ProductionBySku[] = [
+  {
+    sku: "COKE-500ML-PET-SINGLE-SKU-CASE",
+    productionVolume: { bottles: 100, packs: 4, pallets: 1 },
+  },
+];
+
+const twelveSkus: ProductionBySku[] = Array.from({ length: 12 }, (_, index) => ({
+  sku:
+    index === 0
+      ? "COCA-COLA-EXTREMELY-LONG-SKU-CODE-WITH-MANY-DESCRIPTIVE-PACKAGING-AND-FLAVOR-SEGMENTS-500ML-PET"
+      : `SKU-${String(index + 1).padStart(2, "0")}-EXTREME`,
+  productionVolume: {
+    bottles: index === 0 ? 100 : 0,
+    packs: index === 0 ? 5 : 0,
+    pallets: index === 0 ? 1 : 0,
+  },
+}));
+
 const manyEvents = Array.from({ length: 300 }, (_, index) => {
   const start = index * 4;
   const status = eventStatuses[index % eventStatuses.length];
@@ -173,6 +247,88 @@ export default function WidgetPlayground() {
         style={{ maxWidth: frameWidth }}
         data-frame-width={frameWidth}
       >
+        <Card title="Line widgets - normal">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+            <PowerCard kWh={18_450} powerFactor={0.96} isLoading={false} />
+            <ActivityChart
+              points={normalActivityPoints}
+              interval="hour"
+              isLoading={false}
+            />
+            <LineMachinesCard
+              machines={[oneMachine]}
+              factoryId="cairo"
+              lineId="cairo-line-1"
+              isLoading={false}
+            />
+            <SkuBreakdown
+              items={normalSkus}
+              totalBottles={384_250}
+              isLoading={false}
+            />
+          </div>
+        </Card>
+
+        <Card title="Line widgets - loading">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+            <PowerCard kWh={null} powerFactor={null} isLoading />
+            <ActivityChart points={[]} interval="hour" isLoading />
+            <LineMachinesCard
+              machines={[]}
+              factoryId="cairo"
+              lineId="cairo-line-1"
+              isLoading
+            />
+            <SkuBreakdown items={[]} isLoading />
+          </div>
+        </Card>
+
+        <Card title="Line widgets - empty">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+            <PowerCard kWh={null} powerFactor={null} isLoading={false} />
+            <ActivityChart points={[]} interval="hour" isLoading={false} />
+            <LineMachinesCard
+              machines={[]}
+              factoryId="cairo"
+              lineId="cairo-line-1"
+              isLoading={false}
+            />
+            <SkuBreakdown items={[]} isLoading={false} />
+          </div>
+        </Card>
+
+        <Card title="Line widgets - extreme values">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+            <PowerCard kWh={0} powerFactor={1} isLoading={false} />
+            <ActivityChart
+              points={extremeActivityPoints}
+              interval="hour"
+              isLoading={false}
+            />
+            <ActivityChart
+              points={oneActivityPoint}
+              interval="hour"
+              isLoading={false}
+            />
+            <LineMachinesCard
+              machines={eightMachines}
+              factoryId="cairo"
+              lineId="cairo-line-1"
+              isLoading={false}
+            />
+            <SkuBreakdown
+              items={oneSku}
+              totalBottles={100}
+              isLoading={false}
+            />
+            <SkuBreakdown
+              items={twelveSkus}
+              totalBottles={100}
+              isLoading={false}
+            />
+          </div>
+        </Card>
+
         <Card title="Normal data">
           <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
             <PerformanceCard
