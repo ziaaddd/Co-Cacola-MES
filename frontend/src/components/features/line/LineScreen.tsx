@@ -103,7 +103,7 @@ function AuthorizedLineScreen({
   period: ReturnType<typeof usePeriod>["period"];
   homePath: string | null;
 }) {
-  const details = useLineDetails(lineId, period);
+  const details = useLineDetails(factoryId, lineId, period);
   const header = <PageHeader />;
 
   if (details.isLoading) {
@@ -209,9 +209,9 @@ function LineDataSections({
   metrics: MetricsSummary | null;
   detailsMeta: ReturnType<typeof useLineDetails>["meta"];
 }) {
-  const series = useLineSeries(lineId, period);
-  const timeline = useLineTimeline(lineId, period);
-  const skus = useLineSkus(lineId, period);
+  const series = useLineSeries(factoryId, lineId, period);
+  const timeline = useLineTimeline(factoryId, lineId, period);
+  const skus = useLineSkus(factoryId, lineId, period);
   const noProductionData = metrics === null || metrics.recordCount === 0;
   const chartInterval =
     series.meta?.interval ?? (period === "last_week" ? "day" : "hour");

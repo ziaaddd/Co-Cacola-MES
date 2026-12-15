@@ -12,7 +12,7 @@ import FactoryGrid from "@/components/features/dashboard/FactoryGrid";
 import { getHomePath } from "@/utils/access";
 import { withPeriod } from "@/utils/period";
 
-export default function DashboardPlaceholder() {
+export default function DashboardScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { period } = usePeriod();

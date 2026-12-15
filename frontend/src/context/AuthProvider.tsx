@@ -81,17 +81,33 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error: unknown) {
         if (!active || requestGeneration !== generation.current) return;
 
-        if (error instanceof ApiError && error.status === 0) {
+        if (error instanceof ApiError) {
+          if (error.status === 0) {
+            setBootstrapError(
+              "Cannot reach the server. Check your connection and try again.",
+            );
+            setStatus("loading");
+            return;
+          }
+
+          if (error.status === 429 || error.status >= 500) {
+            setBootstrapError(
+              "The server is not responding. Try again in a moment.",
+            );
+            setStatus("loading");
+            return;
+          }
+
+          if (error.status >= 400 && error.status < 500) {
+            setUser(null);
+            setStatus("unauthenticated");
+            return;
+          }
+
           setBootstrapError(
-            "Cannot reach the server. Check your connection and try again.",
+            "Unable to verify your session. Please try again.",
           );
           setStatus("loading");
-          return;
-        }
-
-        if (error instanceof ApiError) {
-          setUser(null);
-          setStatus("unauthenticated");
           return;
         }
 

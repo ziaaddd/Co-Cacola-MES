@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Skeleton from "@/components/ui/Skeleton";
 import { FactoryGridSkeleton } from "@/components/features/dashboard/FactoryGrid";
-import DashboardPlaceholder from "@/components/auth/DashboardPlaceholder";
+import DashboardScreen from "@/components/features/dashboard/DashboardScreen";
 
 export const instant = false;
 
@@ -20,7 +20,7 @@ function DashboardFallback() {
 export default function DashboardPage() {
   return (
     <Suspense fallback={<DashboardFallback />}>
-      <DashboardPlaceholder />
+      <DashboardScreen />
     </Suspense>
   );
 }

@@ -3,17 +3,19 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queryKeys";
 import useAuth from "@/hooks/useAuth";
-import useRouteContext from "@/hooks/useRouteContext";
 import { getLineMetrics } from "@/services/lineService";
 import type { Period } from "@/types/api";
 import { canAccessFactory } from "@/utils/access";
 
-export default function useLineSeries(lineId: string, period: Period) {
+export default function useLineSeries(
+  factoryId: string,
+  lineId: string,
+  period: Period,
+) {
   const { user } = useAuth();
-  const { factoryId } = useRouteContext();
   const enabled =
     user !== null &&
-    factoryId !== null &&
+    factoryId.length > 0 &&
     canAccessFactory(user, factoryId) &&
     lineId.length > 0;
   const query = useQuery({
