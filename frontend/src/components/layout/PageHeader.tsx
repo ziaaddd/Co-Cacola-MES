@@ -19,7 +19,7 @@ function newestActiveDataUpdate(queryClient: ReturnType<typeof useQueryClient>) 
     .reduce((latest, query) => Math.max(latest, query.state.dataUpdatedAt), 0);
 }
 
-export default function PageHeader() {
+export default function PageHeader({ title }: { title?: string } = {}) {
   const queryClient = useQueryClient();
   const queryCache = queryClient.getQueryCache();
   const subscribe = useCallback(
@@ -36,9 +36,15 @@ export default function PageHeader() {
 
   return (
     <div className="mb-5 flex min-h-9 min-w-0 flex-wrap items-center justify-between gap-3">
-      <h1 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">
-        <Breadcrumb />
-      </h1>
+      {title ? (
+        <p className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">
+          {title}
+        </p>
+      ) : (
+        <h1 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">
+          <Breadcrumb />
+        </h1>
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-3">
         {dataUpdatedAt > 0 && (
           <span className="text-xs text-muted">

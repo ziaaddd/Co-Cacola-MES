@@ -24,6 +24,12 @@ describe("format utilities", () => {
 
   it("formats percentages and durations", () => {
     expect(formatPercent(92.34)).toBe("92.3%");
+    expect(formatNumber(92, 1, 1)).toBe(
+      new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(92),
+    );
     expect(formatDuration(135)).toBe("2h 15m");
     expect(formatDuration(0)).toBe("0m");
   });

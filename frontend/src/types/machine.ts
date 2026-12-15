@@ -1,4 +1,3 @@
-import type { PaginationMeta } from "./api";
 import type { LineStatus } from "./line";
 
 // Machine types returned by GET /machines and GET /lines/:id?period=.
@@ -30,6 +29,14 @@ export interface MachineDetails extends Omit<Machine, "line"> {
   line: { id: string; name: string; lineCode: string; status: LineStatus };
 }
 
+// Pagination metadata returned by GET /machines.
+export interface MachineListMeta {
+  page: number;
+  limit: number;
+  total: number;
+  statusCounts: MachineStatusCounts;
+}
+
 // Status-count keys returned in GET /machines metadata.
 export interface MachineStatusCounts {
   running: number;
@@ -40,7 +47,7 @@ export interface MachineStatusCounts {
 // Result returned by GET /machines.
 export interface MachinesResult {
   data: Machine[];
-  meta: PaginationMeta & { statusCounts: MachineStatusCounts };
+  meta: MachineListMeta;
 }
 
 // Machine filters accepted by GET /machines.

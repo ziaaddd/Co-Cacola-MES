@@ -1,4 +1,5 @@
 import type { Period } from "@/types/api";
+import type { MachineFilters } from "@/types/machine";
 import type { MetricsSeriesMeta } from "@/types/metrics";
 
 export const queryKeys = {
@@ -33,7 +34,7 @@ export const queryKeys = {
   },
   machines: {
     all: ["mes", "machines"] as const,
-    list: (filters: object) => ["mes", "machines", filters] as const,
+    list: (filters: MachineFilters) => ["mes", "machines", filters] as const,
     details: (machineId: string) => ["mes", "machines", machineId] as const,
   },
   reports: {
