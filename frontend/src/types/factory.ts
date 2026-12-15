@@ -1,5 +1,9 @@
 import type { PeriodMeta } from "./api";
-import type { MetricsSummary } from "./metrics";
+import type {
+  MetricsSeriesMeta,
+  MetricsSeriesPoint,
+  MetricsSummary,
+} from "./metrics";
 import type { Line, LineFilterItem } from "./line";
 
 // Status values returned by GET /factories and GET /factories/:id.
@@ -52,6 +56,17 @@ export interface FactoriesOverviewResult {
 export interface FactoryDetailsResult {
   data: FactoryDetails;
   meta: PeriodMeta;
+}
+
+// Series point returned by GET /factories/:id/metrics.
+export interface FactoryMetricsSeriesPoint extends MetricsSeriesPoint {
+  lineCount: number;
+}
+
+// Result returned by GET /factories/:id/metrics.
+export interface FactoryMetricsSeriesResult {
+  data: FactoryMetricsSeriesPoint[];
+  meta: MetricsSeriesMeta;
 }
 
 // Result returned by GET /factories/:id/lines.

@@ -1,4 +1,5 @@
 import type { Period } from "@/types/api";
+import type { MetricsSeriesMeta } from "@/types/metrics";
 
 export const queryKeys = {
   all: ["mes"] as const,
@@ -7,6 +8,11 @@ export const queryKeys = {
     overview: (period: Period) => ["mes", "factories", "overview", period] as const,
     details: (factoryId: string, period: Period) =>
       ["mes", "factories", factoryId, "details", period] as const,
+    metrics: (
+      factoryId: string,
+      period: Period,
+      metric: MetricsSeriesMeta["metric"] = "oee",
+    ) => ["mes", "factories", factoryId, "metrics", period, metric] as const,
     lines: (factoryId: string) =>
       ["mes", "factories", factoryId, "lines"] as const,
     timeline: (factoryId: string, period: Period) =>

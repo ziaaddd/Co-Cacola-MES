@@ -1,12 +1,19 @@
-import FactoryPlaceholder from "@/components/auth/FactoryPlaceholder";
+import { Suspense } from "react";
+import FactoryScreen from "@/components/features/factory/FactoryScreen";
+import FactoryScreenSkeleton from "@/components/features/factory/FactoryScreenSkeleton";
 
 export const instant = false;
 
-export default async function FactoryPage({
+export default function FactoryPage({
   params,
 }: {
   params: Promise<{ factoryId: string }>;
 }) {
-  const { factoryId } = await params;
-  return <FactoryPlaceholder factoryId={factoryId} />;
+  return (
+    <Suspense fallback={<FactoryScreenSkeleton />}>
+      {params.then(({ factoryId }) => (
+        <FactoryScreen factoryId={factoryId} />
+      ))}
+    </Suspense>
+  );
 }

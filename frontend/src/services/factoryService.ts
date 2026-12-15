@@ -7,7 +7,12 @@ import type {
   FactoryOverview,
 } from "@/types/factory";
 import type { PeriodMeta } from "@/types/api";
+import type { MetricsSeriesMeta } from "@/types/metrics";
 import type { FactoryTimelineResult } from "@/types/timeline";
+import type {
+  FactoryMetricsSeriesPoint,
+  FactoryMetricsSeriesResult,
+} from "@/types/factory";
 import api from "./api";
 import { unwrapData, unwrapResult } from "./apiResponse";
 
@@ -30,6 +35,19 @@ export async function getFactory(
     { params: { period } },
   );
   return unwrapResult(data, "GET /factories/:id");
+}
+
+export async function getFactoryMetrics(
+  factoryId: string,
+  period: Period,
+  metric: MetricsSeriesMeta["metric"] = "oee",
+): Promise<FactoryMetricsSeriesResult> {
+  const { data } = await api.get<
+    ApiSuccess<FactoryMetricsSeriesPoint[], MetricsSeriesMeta>
+  >(`/factories/${encodeURIComponent(factoryId)}/metrics`, {
+    params: { period, metric },
+  });
+  return unwrapResult(data, "GET /factories/:id/metrics");
 }
 
 export async function getFactoryLines(factoryId: string): Promise<FactoryLines> {
