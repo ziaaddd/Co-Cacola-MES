@@ -114,6 +114,14 @@ and `{ factoryId: 1, timestamp: -1 }` indexes used by dashboard queries.
 `npm run seed` is destructive: it clears and repopulates MES collections. Run
 it only against a disposable development database.
 
+### Keeping the demo data fresh
+
+Use `npm run seed:refresh` to regenerate only ProductionMetrics, Planning, and
+Report data while preserving existing users and MES entity IDs. Use
+`npm run seed` only when you want to rebuild the complete demo database. Time
+based data is generated up to the moment the refresh runs, so run it again
+tomorrow to keep Today, Yesterday, and Last Week populated.
+
 Removing an index from a model does not drop it from Atlas. Run
 `npm run sync:indexes` to review the index changes, then
 `npm run sync:indexes -- --apply` to apply them. `syncIndexes` also drops any

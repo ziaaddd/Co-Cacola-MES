@@ -257,6 +257,25 @@ const blockIndexOf = (hourStart, ctx) =>
       (PLAN_BLOCK_HOURS * HOUR_MS),
   );
 
+function makeLineEntry(doc, definition, factoryDefinition, index) {
+  const type = LINE_TYPES[definition.type];
+  faker.seed(SEED + 2000 + index);
+
+  return {
+    doc,
+    meta: {
+      index,
+      typeKey: definition.type,
+      type,
+      profile: factoryDefinition.profile,
+      factoryId: doc.factoryId,
+      factoryCode: factoryDefinition.code,
+      offset: rnd(-2, 2),
+      skuOffset: faker.number.int({ min: 0, max: type.skus.length - 1 }),
+    },
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Factories, Lines, Machines                                          */
 /* ------------------------------------------------------------------ */
@@ -275,8 +294,6 @@ function buildPlant(ctx) {
     fd.lines.forEach((ld, i) => {
       const type = LINE_TYPES[ld.type];
       lineIndex += 1;
-      faker.seed(SEED + 2000 + lineIndex);
-
       const doc = {
         _id: new mongoose.Types.ObjectId(),
         factoryId,
@@ -287,19 +304,7 @@ function buildPlant(ctx) {
       };
       capacity += type.designedSpeed;
 
-      const entry = {
-        doc,
-        meta: {
-          index: lineIndex,
-          typeKey: ld.type,
-          type,
-          profile: fd.profile,
-          factoryId,
-          factoryCode: fd.code,
-          offset: rnd(-2, 2), // small per-line quality difference
-          skuOffset: faker.number.int({ min: 0, max: type.skus.length - 1 }), // which SKU this line starts with
-        },
-      };
+      const entry = makeLineEntry(doc, ld, fd, lineIndex);
       lineEntries.push(entry);
       machines.push(...buildMachines(entry, ctx));
     });
@@ -315,6 +320,73 @@ function buildPlant(ctx) {
   }
 
   return { factories, lineEntries, machines };
+}
+
+function buildEntriesFromExisting(factories, lines) {
+  const factoryByCode = new Map(
+    factories.map((factory) => [factory.code, factory]),
+  );
+  const expectedCodes = new Set(FACTORY_SEED_DATA.map(({ code }) => code));
+  const factoryCodes = factories.map(({ code }) => code);
+
+  if (
+    factories.length !== FACTORY_SEED_DATA.length ||
+    factoryCodes.some((code) => !expectedCodes.has(code)) ||
+    new Set(factoryCodes).size !== factoryCodes.length
+  ) {
+    throw new Error(
+      "Database factories do not match seed definitions; run npm run seed.",
+    );
+  }
+
+  const lineEntries = [];
+  let index = 0;
+
+  for (const factoryDefinition of FACTORY_SEED_DATA) {
+    const factory = factoryByCode.get(factoryDefinition.code);
+    if (!factory) {
+      throw new Error(
+        `Seed factory ${factoryDefinition.code} is missing; run npm run seed.`,
+      );
+    }
+
+    const factoryLines = lines.filter(
+      (line) => String(line.factoryId) === String(factory._id),
+    );
+    if (factoryLines.length !== factoryDefinition.lines.length) {
+      throw new Error(
+        `Lines for ${factoryDefinition.code} do not match seed definitions; run npm run seed.`,
+      );
+    }
+
+    for (
+      let lineIndex = 0;
+      lineIndex < factoryDefinition.lines.length;
+      lineIndex += 1
+    ) {
+      const definition = factoryDefinition.lines[lineIndex];
+      const lineCode = `L${lineIndex + 1}`;
+      const doc = factoryLines.find((line) => line.lineCode === lineCode);
+      if (!doc) {
+        throw new Error(
+          `Line ${factoryDefinition.code}/${lineCode} is missing; run npm run seed.`,
+        );
+      }
+
+      index += 1;
+      lineEntries.push(
+        makeLineEntry(doc, definition, factoryDefinition, index),
+      );
+    }
+  }
+
+  if (lineEntries.length !== lines.length) {
+    throw new Error(
+      "Database contains lines outside seed definitions; run npm run seed.",
+    );
+  }
+
+  return lineEntries;
 }
 
 function buildMachines({ doc: line, meta }, ctx) {
@@ -867,6 +939,7 @@ async function seed() {
 module.exports = {
   makeTimeContext,
   buildPlant,
+  buildEntriesFromExisting,
   buildUsers,
   buildMetrics,
   buildPlanning,
