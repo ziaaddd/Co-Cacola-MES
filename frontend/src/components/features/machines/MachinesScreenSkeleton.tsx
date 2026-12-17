@@ -43,7 +43,7 @@ export default function MachinesScreenSkeleton() {
       className="@container min-w-0 space-y-4"
       aria-label="Loading machines"
     >
-      <PageHeader title="Machines" />
+      <PageHeader title="Machines" hideTitle />
       <h1 className="sr-only">Machines</h1>
       <Card title="Filters">
         <div className="grid grid-cols-1 gap-3 @[480px]:grid-cols-2 @[900px]:grid-cols-4">

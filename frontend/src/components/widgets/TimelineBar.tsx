@@ -9,7 +9,11 @@ import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 import type { TimelineEvent, TimelineStatus } from "@/types/timeline";
 import { formatDuration } from "@/utils/format";
-import { buildSegments, type TimelineDateInput } from "@/utils/timeline";
+import {
+  buildSegments,
+  formatTimelineLabel,
+  type TimelineDateInput,
+} from "@/utils/timeline";
 import { cn } from "@/utils/cn";
 
 export interface TimelineRow {
@@ -56,11 +60,7 @@ const legendStatuses: TimelineStatus[] = [
 ];
 
 function timestampLabel(timestamp: number, longRange: boolean) {
-  const date = new Date(timestamp);
-  if (!longRange) {
-    return `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
-  }
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getUTCDay()];
+  return formatTimelineLabel(timestamp, longRange);
 }
 
 function segmentDescription(
@@ -148,10 +148,13 @@ export default function TimelineBar({
   isLoading,
 }: TimelineBarProps) {
   const [defaultNow, setDefaultNow] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (now !== undefined) return;
-    const timer = window.setTimeout(() => setDefaultNow(Date.now()), 0);
+    const timer = window.setTimeout(() => {
+      setMounted(true);
+      if (now === undefined) setDefaultNow(Date.now());
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [now]);
 
@@ -222,38 +225,49 @@ export default function TimelineBar({
                       aria-label={`${row.label} status timeline`}
                       className="relative flex h-5 min-w-0 overflow-hidden rounded-sm bg-line"
                     >
-                      {segments.map((segment, index) => (
-                        <SegmentTooltip
-                          key={`${row.id}-${index}-${segment.startedAt}`}
-                          segment={segment}
-                          rangeEnd={end}
-                          now={currentNow}
-                        >
-                          <button
-                            type="button"
-                            aria-label={`${row.label}: ${segmentDescription(segment, end, currentNow).name}, ${segmentDescription(segment, end, currentNow).reason}, ${segmentDescription(segment, end, currentNow).interval}, ${segmentDescription(segment, end, currentNow).duration}`}
-                            className={cn(
-                              "absolute inset-y-0 min-w-[2px] border-0 p-0 outline-offset-1 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-navy",
-                              statusColors[segment.status],
-                              segment.status === "gap" &&
-                                "bg-[repeating-linear-gradient(135deg,var(--color-line)_0,var(--color-line)_3px,var(--color-surface)_3px,var(--color-surface)_6px)]",
-                            )}
-                            style={{
-                              left: `${segment.leftPct}%`,
-                              width: `${segment.widthPct}%`,
-                            }}
-                          />
-                        </SegmentTooltip>
-                      ))}
+                      {segments.map((segment, index) => {
+                        const description = segmentDescription(
+                          segment,
+                          end,
+                          currentNow,
+                        );
+                        return (
+                          <SegmentTooltip
+                            key={`${row.id}-${index}-${segment.startedAt}`}
+                            segment={segment}
+                            rangeEnd={end}
+                            now={currentNow}
+                          >
+                            <button
+                              type="button"
+                              aria-label={`${row.label}: ${description.name}, ${description.reason}${mounted ? `, ${description.interval}` : ""}, ${description.duration}`}
+                              className={cn(
+                                "absolute inset-y-0 min-w-[2px] border-0 p-0 outline-offset-1 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-navy",
+                                statusColors[segment.status],
+                                segment.status === "gap" &&
+                                  "bg-[repeating-linear-gradient(135deg,var(--color-line)_0,var(--color-line)_3px,var(--color-surface)_3px,var(--color-surface)_6px)]",
+                              )}
+                              style={{
+                                left: `${segment.leftPct}%`,
+                                width: `${segment.widthPct}%`,
+                              }}
+                            />
+                          </SegmentTooltip>
+                        );
+                      })}
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="mt-3 flex justify-between border-t border-line pt-2 text-[10px] tabular-nums text-muted">
-              {axisLabels.map((label, index) => (
-                <span key={`${index}-${label}`}>{label}</span>
-              ))}
+            <div
+              aria-hidden={!mounted}
+              className="mt-3 flex min-h-6 justify-between border-t border-line pt-2 text-[10px] tabular-nums text-muted"
+            >
+              {mounted &&
+                axisLabels.map((label, index) => (
+                  <span key={`${index}-${label}`}>{label}</span>
+                ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
               {legendStatuses

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ActiveIcon,
+  ActivityIcon,
   CycleIcon,
   PackIcon,
   PalletIcon,
@@ -24,6 +25,8 @@ interface FactoryCardProps {
 
 const cardClassName =
   "flex h-full min-h-[33rem] flex-col overflow-hidden p-0 transition-transform duration-200 group-hover:-translate-y-0.5";
+const emptyCardClassName =
+  "flex min-h-[8rem] flex-col overflow-hidden p-0 transition-transform duration-200 group-hover:-translate-y-0.5";
 
 function formatCount(value: number): string {
   return value >= 1_000_000 ? formatCompact(value) : formatNumber(value);
@@ -144,9 +147,9 @@ export default function FactoryCard({ factory, period }: FactoryCardProps) {
         period,
       )}
       aria-label={accessibleName}
-      className="group block h-full rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+      className="group block rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
     >
-      <Card className={cardClassName}>
+      <Card className={metrics ? cardClassName : emptyCardClassName}>
         <div className="flex min-h-12 items-center justify-between gap-3 bg-navy px-4 py-3 text-white">
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
             {factory.name}
@@ -229,7 +232,8 @@ export default function FactoryCard({ factory, period }: FactoryCardProps) {
             </div>
           </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-4">
+          <div className="flex flex-1 items-center justify-center gap-2 p-4">
+            <ActivityIcon size={16} className="shrink-0 text-muted" />
             <p className="text-sm text-muted">No data for this period</p>
           </div>
         )}

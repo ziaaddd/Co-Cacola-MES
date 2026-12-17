@@ -13,7 +13,7 @@ export function FactoryGridSkeleton() {
     <ul
       role="list"
       aria-label="Loading factories"
-      className="grid list-none gap-4"
+      className="grid list-none items-start gap-4"
       style={{ gridTemplateColumns: "repeat(auto-fill, minmax(18rem, 1fr))" }}
     >
       {Array.from({ length: 4 }, (_, index) => (
@@ -58,7 +58,7 @@ export default function FactoryGrid({ period }: { period: Period }) {
     <ul
       role="list"
       aria-label="Factories"
-      className="grid list-none gap-4"
+      className="grid list-none items-start gap-4"
       style={{ gridTemplateColumns: "repeat(auto-fill, minmax(18rem, 1fr))" }}
     >
       {data.map((factory) => (

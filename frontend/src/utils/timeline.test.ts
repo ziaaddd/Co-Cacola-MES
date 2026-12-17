@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSegments,
+  formatTimelineLabel,
   mergeAdjacentEvents,
 } from "@/utils/timeline";
 import type { TimelineEvent } from "@/types/timeline";
@@ -8,6 +9,15 @@ import type { TimelineEvent } from "@/types/timeline";
 const rangeStart = Date.parse("2026-01-01T00:00:00.000Z");
 const rangeEnd = Date.parse("2026-01-01T04:00:00.000Z");
 const now = Date.parse("2026-01-01T03:00:00.000Z");
+
+describe("formatTimelineLabel", () => {
+  it("formats time and weekday in the requested time zone", () => {
+    const timestamp = Date.parse("2026-01-01T22:00:00.000Z");
+
+    expect(formatTimelineLabel(timestamp, false, "Africa/Cairo")).toBe("00:00");
+    expect(formatTimelineLabel(timestamp, true, "Africa/Cairo")).toBe("Fri");
+  });
+});
 
 function event(
   startMinute: number,

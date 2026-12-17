@@ -11,6 +11,21 @@ export interface TimelineSegment {
   widthPct: number;
 }
 
+export function formatTimelineLabel(
+  timestamp: number,
+  longRange: boolean,
+  timeZone?: string,
+): string {
+  const options: Intl.DateTimeFormatOptions = longRange
+    ? { weekday: "short" }
+    : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+  if (timeZone) options.timeZone = timeZone;
+
+  return new Intl.DateTimeFormat(longRange ? "en-US" : "en-GB", options).format(
+    timestamp,
+  );
+}
+
 export function mergeAdjacentEvents(
   events: readonly TimelineEvent[],
   now: number = Date.now(),

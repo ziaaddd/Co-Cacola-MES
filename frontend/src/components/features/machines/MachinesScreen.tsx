@@ -97,7 +97,7 @@ export default function MachinesScreen() {
 
   return (
     <section className="@container min-w-0 space-y-4">
-      <PageHeader title="Machines" />
+      <PageHeader title="Machines" hideTitle />
       <h1 className="sr-only">Machines</h1>
 
       {machines.isError &&
