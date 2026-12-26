@@ -3,6 +3,7 @@ import type {
   MachineStatus,
   MachineType,
 } from "@/types/machine";
+import { isObjectId } from "@/utils/ids";
 
 export const MACHINE_STATUSES = [
   "running",
@@ -42,10 +43,6 @@ export interface MachineFilterPatch {
   type?: MachineType;
   page?: number;
   machine?: string;
-}
-
-function isObjectId(value: string | null): value is string {
-  return value !== null && /^[\da-f]{24}$/i.test(value);
 }
 
 function isMachineStatus(value: string | null): value is MachineStatus {

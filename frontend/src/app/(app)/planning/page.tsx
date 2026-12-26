@@ -1,7 +1,13 @@
-import ComingSoonPage from "@/components/layout/ComingSoonPage";
+import { Suspense } from "react";
+import PlanningScreen from "@/components/features/planning/PlanningScreen";
+import PlanningScreenSkeleton from "@/components/features/planning/PlanningScreenSkeleton";
 
 export const instant = false;
 
 export default function PlanningPage() {
-  return <ComingSoonPage title="Planning" />;
+  return (
+    <Suspense fallback={<PlanningScreenSkeleton />}>
+      <PlanningScreen />
+    </Suspense>
+  );
 }
